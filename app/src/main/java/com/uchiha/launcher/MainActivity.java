@@ -11,6 +11,7 @@ import android.os.Environment;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -189,7 +190,7 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout brandRow = new LinearLayout(this);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView mark = text("卍", 20, red, true);
+        TextView mark = text("U", 20, red, true);
         mark.setGravity(Gravity.CENTER);
         mark.setBackground(shape(0xFF29121C, 12, 0xFF5A2334, 1));
         mark.setWidth(dp(38));
@@ -296,7 +297,7 @@ public class MainActivity extends AppCompatActivity {
         hintParams.bottomMargin = dp(9);
         content.addView(hint, hintParams);
 
-        ScrollView categoryScroll = new ScrollView(this);
+        HorizontalScrollView categoryScroll = new HorizontalScrollView(this);
         categoryScroll.setHorizontalScrollBarEnabled(false);
         categoryScroll.setVerticalScrollBarEnabled(false);
         categoryScroll.setFillViewport(false);
