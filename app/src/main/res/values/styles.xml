@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.UchihaLauncher" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">#C62828</item>
+        <item name="colorPrimary">#FF3348</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="android:statusBarColor">#101014</item>
-        <item name="android:navigationBarColor">#101014</item>
+        <item name="colorSecondary">#9F1428</item>
+        <item name="android:statusBarColor">#090A0F</item>
+        <item name="android:navigationBarColor">#090A0F</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowBackground">#101014</item>
+        <item name="android:windowBackground">#090A0F</item>
+        <item name="android:fontFamily">sans</item>
     </style>
 </resources>
