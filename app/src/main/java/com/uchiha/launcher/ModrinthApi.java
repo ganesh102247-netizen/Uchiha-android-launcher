@@ -46,7 +46,7 @@ public final class ModrinthApi {
     public static void search(String query, String projectType, SearchCallback callback) {
         HttpUrl url = HttpUrl.parse("https://api.modrinth.com/v2/search").newBuilder()
                 .addQueryParameter("query", query)
-                .addQueryParameter("facets", "[\"project_type:" + projectType + "\"]]")
+                .addQueryParameter("facets", "[[\"project_type:" + projectType + "\"]]")
                 .addQueryParameter("limit", "20")
                 .build();
         Request request = new Request.Builder().url(url)
