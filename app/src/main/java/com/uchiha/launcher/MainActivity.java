@@ -2,8 +2,7 @@ package com.uchiha.launcher;
 
 import android.os.Bundle;
 import android.view.Gravity;
-import android.view.View;
-import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -12,6 +11,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+
+import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private LinearLayout content;
@@ -83,8 +84,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(dp(22), dp(22), dp(22), dp(14));
-        TextView brand = text("うちは  •  UCHIHA", 13, red, true);
-        header.addView(brand);
+        header.addView(text("うちは  •  UCHIHA", 13, red, true));
         TextView heading = text(title, 29, 0xFFFFFFFF, true);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
         titleParams.topMargin = dp(8);
@@ -126,7 +126,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void navigate(String tab) {
-        activeTab = tab;
         switch (tab) {
             case "MODS": showMarketplace("mod"); break;
             case "PACKS": showMarketplace("modpack"); break;
@@ -138,8 +137,8 @@ public class MainActivity extends AppCompatActivity {
     private void showHome() {
         activeTab = "HOME";
         setScreen("Welcome back.", "Your Minecraft setup, in one place.");
-        addCard("JAVA EDITION", "Launcher foundation is ready. Runtime integration is the next milestone.", "VERSION MANAGER", () -> showVersions());
-        addCard("MODRINTH MARKETPLACE", "Discover mods, modpacks, resource packs and shaders.", "EXPLORE MODS", () -> showMarketplace("mod"));
+        addCard("JAVA EDITION", "Launcher foundation is ready. Runtime integration is the next milestone.", "VERSION MANAGER", this::showVersions);
+        addCard("MODRINTH MARKETPLACE", "Search mods and modpacks directly from Modrinth.", "EXPLORE MODS", () -> showMarketplace("mod"));
         addCard("YOUR LIBRARY", "Installed content and profiles will appear here.", "VIEW MODPACKS", () -> showMarketplace("modpack"));
         addCard("PLAY", "Minecraft runtime is not connected yet. This button will become active after runtime integration.", null, () -> {});
     }
@@ -147,16 +146,16 @@ public class MainActivity extends AppCompatActivity {
     private void showVersions() {
         activeTab = "HOME";
         setScreen("Game versions", "Choose a Minecraft version and mod loader.");
-        addCard("Vanilla", "Official unmodified Minecraft profile.", "SELECT", () -> showHome());
-        addCard("Fabric", "Lightweight mod loader. Installer integration is coming next.", "SELECT", () -> showHome());
-        addCard("Forge / NeoForge", "Additional loader support is planned.", "SELECT", () -> showHome());
+        addCard("Vanilla", "Official unmodified Minecraft profile.", "SELECT", this::showHome);
+        addCard("Fabric", "Lightweight mod loader. Installer integration is coming next.", "SELECT", this::showHome);
+        addCard("Forge / NeoForge", "Additional loader support is planned.", "SELECT", this::showHome);
     }
 
     private void showMarketplace(String projectType) {
         activeTab = projectType.equals("mod") ? "MODS" : "PACKS";
         setScreen(projectType.equals("mod") ? "Modrinth mods" : "Modrinth modpacks",
-                "Search and discover community projects.");
-        android.widget.EditText search = new android.widget.EditText(this);
+                "Live project search powered by the Modrinth API.");
+        EditText search = new EditText(this);
         search.setSingleLine(true);
         search.setHint("Search Modrinth...");
         search.setHintTextColor(muted);
@@ -169,22 +168,65 @@ public class MainActivity extends AppCompatActivity {
         searchButton.setText("SEARCH MODRINTH");
         searchButton.setBackgroundTintList(android.content.res.ColorStateList.valueOf(red));
         content.addView(searchButton);
+        LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        content.addView(results);
+
         searchButton.setOnClickListener(v -> {
             String query = search.getText().toString().trim();
             if (query.isEmpty()) {
                 search.setError("Enter a project name");
                 return;
             }
-            String url = "https://modrinth.com/" + projectType + "?q="
-                    + android.net.Uri.encode(query);
-            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                    android.net.Uri.parse(url)));
+            searchButton.setEnabled(false);
+            searchButton.setText("SEARCHING...");
+            results.removeAllViews();
+            results.addView(text("Loading projects from Modrinth...", 14, muted, false));
+
+            ModrinthApi.search(query, projectType, new ModrinthApi.SearchCallback() {
+                @Override
+                public void onSuccess(List<ModrinthApi.Project> projects) {
+                    searchButton.setEnabled(true);
+                    searchButton.setText("SEARCH MODRINTH");
+                    results.removeAllViews();
+                    if (projects.isEmpty()) {
+                        results.addView(text("No projects found. Try another search.", 14, muted, false));
+                        return;
+                    }
+                    for (ModrinthApi.Project project : projects) {
+                        MaterialCardView resultCard = card();
+                        LinearLayout details = new LinearLayout(MainActivity.this);
+                        details.setOrientation(LinearLayout.VERTICAL);
+                        details.setPadding(dp(16), dp(14), dp(16), dp(14));
+                        details.addView(text(project.title, 17, 0xFFFFFFFF, true));
+                        TextView description = text(project.description, 12, muted, false);
+                        LinearLayout.LayoutParams d = new LinearLayout.LayoutParams(-1, -2);
+                        d.topMargin = dp(5);
+                        details.addView(description, d);
+                        details.addView(text(String.format("%,d downloads", project.downloads), 11, red, true));
+                        MaterialButton open = new MaterialButton(MainActivity.this);
+                        open.setText("VIEW PROJECT");
+                        open.setBackgroundTintList(android.content.res.ColorStateList.valueOf(red));
+                        details.addView(open);
+                        open.setOnClickListener(view -> startActivity(new android.content.Intent(
+                                android.content.Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://modrinth.com/" + projectType + "/" + project.slug))));
+                        resultCard.addView(details);
+                        results.addView(resultCard);
+                    }
+                }
+
+                @Override
+                public void onError(String message) {
+                    searchButton.setEnabled(true);
+                    searchButton.setText("SEARCH MODRINTH");
+                    results.removeAllViews();
+                    results.addView(text("Search failed: " + message, 14, 0xFFFF7777, false));
+                }
+            });
         });
 
-        addCard("More content types", "Resource packs and shaders will have dedicated filters. The next milestone connects search directly to the Modrinth API.", null, () -> {});
-        addCard("Modrinth", "Community projects are hosted by Modrinth. Always review project compatibility and permissions before installing.", "OPEN MODRINTH", () ->
-                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
-                        android.net.Uri.parse("https://modrinth.com"))));
+        addCard("Supported categories", "Mods and modpacks are searchable now. Resource packs and shaders will be added as dedicated categories.", null, () -> {});
     }
 
     private void showSettings() {
