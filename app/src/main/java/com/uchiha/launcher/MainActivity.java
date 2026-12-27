@@ -1,11 +1,16 @@
 package com.uchiha.launcher;
 
+import android.app.DownloadManager;
+import android.content.Context;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.Gravity;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -16,13 +21,13 @@ import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
     private LinearLayout content;
-    private int red = 0xFFE53935;
-    private int surface = 0xFF1B1B22;
-    private int muted = 0xFFAAAAB5;
+    private final int red = 0xFFE53935;
+    private final int surface = 0xFF1B1B22;
+    private final int muted = 0xFFAAAAB5;
     private String activeTab = "HOME";
+    private String activeCategory = "mod";
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         showHome();
     }
@@ -46,8 +51,7 @@ public class MainActivity extends AppCompatActivity {
         card.setRadius(dp(18));
         card.setStrokeWidth(dp(1));
         card.setStrokeColor(0xFF30303A);
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.setMargins(0, dp(8), 0, dp(8));
         card.setLayoutParams(params);
         return card;
@@ -60,16 +64,16 @@ public class MainActivity extends AppCompatActivity {
         box.setPadding(dp(18), dp(16), dp(18), dp(16));
         box.addView(text(title, 18, 0xFFFFFFFF, true));
         TextView description = text(subtitle, 13, muted, false);
-        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, -2);
-        descParams.topMargin = dp(6);
-        box.addView(description, descParams);
+        LinearLayout.LayoutParams desc = new LinearLayout.LayoutParams(-1, -2);
+        desc.topMargin = dp(6);
+        box.addView(description, desc);
         if (action != null) {
             MaterialButton button = new MaterialButton(this);
             button.setText(action);
             button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(red));
-            LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(-2, dp(44));
-            buttonParams.topMargin = dp(14);
-            box.addView(button, buttonParams);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(44));
+            p.topMargin = dp(14);
+            box.addView(button, p);
             button.setOnClickListener(v -> onClick.run());
         }
         card.addView(box);
@@ -86,13 +90,13 @@ public class MainActivity extends AppCompatActivity {
         header.setPadding(dp(22), dp(22), dp(22), dp(14));
         header.addView(text("うちは  •  UCHIHA", 13, red, true));
         TextView heading = text(title, 29, 0xFFFFFFFF, true);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-1, -2);
-        titleParams.topMargin = dp(8);
-        header.addView(heading, titleParams);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(-1, -2);
+        tp.topMargin = dp(8);
+        header.addView(heading, tp);
         TextView sub = text(subtitle, 13, muted, false);
-        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, -2);
-        subParams.topMargin = dp(4);
-        header.addView(sub, subParams);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = dp(4);
+        header.addView(sub, sp);
         root.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -114,8 +118,7 @@ public class MainActivity extends AppCompatActivity {
             item.setInsetTop(0);
             item.setInsetBottom(0);
             item.setCornerRadius(dp(12));
-            item.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                    activeTab.equals(tab) ? red : 0xFF292930));
+            item.setBackgroundTintList(android.content.res.ColorStateList.valueOf(activeTab.equals(tab) ? red : 0xFF292930));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(44), 1);
             p.setMargins(dp(3), 0, dp(3), 0);
             nav.addView(item, p);
@@ -138,26 +141,47 @@ public class MainActivity extends AppCompatActivity {
         activeTab = "HOME";
         setScreen("Welcome back.", "Your Minecraft setup, in one place.");
         addCard("JAVA EDITION", "Launcher foundation is ready. Runtime integration is the next milestone.", "VERSION MANAGER", this::showVersions);
-        addCard("MODRINTH MARKETPLACE", "Search mods and modpacks directly from Modrinth.", "EXPLORE MODS", () -> showMarketplace("mod"));
-        addCard("YOUR LIBRARY", "Installed content and profiles will appear here.", "VIEW MODPACKS", () -> showMarketplace("modpack"));
-        addCard("PLAY", "Minecraft runtime is not connected yet. This button will become active after runtime integration.", null, () -> {});
+        addCard("MODRINTH MARKETPLACE", "Browse mods, modpacks, resource packs and shaders.", "EXPLORE MODS", () -> showMarketplace("mod"));
+        addCard("YOUR LIBRARY", "Downloaded files are saved to your device's Downloads folder.", "VIEW RESOURCE PACKS", () -> showMarketplace("resourcepack"));
+        addCard("PLAY", "Minecraft runtime and Microsoft sign-in are not connected yet.", null, () -> {});
     }
 
     private void showVersions() {
         activeTab = "HOME";
-        setScreen("Game versions", "Choose a Minecraft version and mod loader.");
-        addCard("Vanilla", "Official unmodified Minecraft profile.", "SELECT", this::showHome);
-        addCard("Fabric", "Lightweight mod loader. Installer integration is coming next.", "SELECT", this::showHome);
-        addCard("Forge / NeoForge", "Additional loader support is planned.", "SELECT", this::showHome);
+        setScreen("Game versions", "Current marketplace compatibility target: Minecraft Java 1.21.11.");
+        addCard("Vanilla", "Official unmodified Minecraft profile. Runtime setup is still required.", null, () -> {});
+        addCard("Fabric", "Lightweight mod loader. Loader installation is a future milestone.", null, () -> {});
+        addCard("Forge / NeoForge", "Additional loader support is planned.", null, () -> {});
     }
 
-    private void showMarketplace(String projectType) {
-        activeTab = projectType.equals("mod") ? "MODS" : "PACKS";
-        setScreen(projectType.equals("mod") ? "Modrinth mods" : "Modrinth modpacks",
-                "Live project search powered by the Modrinth API.");
+    private void showMarketplace(String category) {
+        activeCategory = category;
+        activeTab = category.equals("mod") ? "MODS" : category.equals("modpack") ? "PACKS" : "HOME";
+        String title = category.equals("mod") ? "Mods" : category.equals("modpack") ? "Modpacks" :
+                category.equals("resourcepack") ? "Resource packs" : "Shaders";
+        setScreen(title, "Modrinth marketplace • Minecraft Java 1.21.11");
+        LinearLayout categories = new LinearLayout(this);
+        categories.setOrientation(LinearLayout.HORIZONTAL);
+        categories.setPadding(0, 0, 0, dp(8));
+        String[][] choices = {{"MODS", "mod"}, {"PACKS", "modpack"}, {"RESOURCE PACKS", "resourcepack"}, {"SHADERS", "shader"}};
+        for (String[] choice : choices) {
+            MaterialButton b = new MaterialButton(this);
+            b.setText(choice[0]);
+            b.setTextSize(9);
+            b.setInsetTop(0);
+            b.setInsetBottom(0);
+            b.setCornerRadius(dp(10));
+            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(category.equals(choice[1]) ? red : 0xFF30303A));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(42));
+            p.setMargins(0, 0, dp(5), 0);
+            categories.addView(b, p);
+            b.setOnClickListener(v -> showMarketplace(choice[1]));
+        }
+        content.addView(categories);
+
         EditText search = new EditText(this);
         search.setSingleLine(true);
-        search.setHint("Search Modrinth...");
+        search.setHint("Search " + title.toLowerCase() + " on Modrinth...");
         search.setHintTextColor(muted);
         search.setTextColor(0xFFFFFFFF);
         search.setPadding(dp(14), dp(10), dp(14), dp(10));
@@ -174,18 +198,13 @@ public class MainActivity extends AppCompatActivity {
 
         searchButton.setOnClickListener(v -> {
             String query = search.getText().toString().trim();
-            if (query.isEmpty()) {
-                search.setError("Enter a project name");
-                return;
-            }
+            if (query.isEmpty()) { search.setError("Enter a project name"); return; }
             searchButton.setEnabled(false);
             searchButton.setText("SEARCHING...");
             results.removeAllViews();
             results.addView(text("Loading projects from Modrinth...", 14, muted, false));
-
-            ModrinthApi.search(query, projectType, new ModrinthApi.SearchCallback() {
-                @Override
-                public void onSuccess(List<ModrinthApi.Project> projects) {
+            ModrinthApi.search(query, category, new ModrinthApi.SearchCallback() {
+                @Override public void onSuccess(List<ModrinthApi.Project> projects) {
                     searchButton.setEnabled(true);
                     searchButton.setText("SEARCH MODRINTH");
                     results.removeAllViews();
@@ -200,24 +219,61 @@ public class MainActivity extends AppCompatActivity {
                         details.setPadding(dp(16), dp(14), dp(16), dp(14));
                         details.addView(text(project.title, 17, 0xFFFFFFFF, true));
                         TextView description = text(project.description, 12, muted, false);
+                        description.setMaxLines(3);
                         LinearLayout.LayoutParams d = new LinearLayout.LayoutParams(-1, -2);
                         d.topMargin = dp(5);
                         details.addView(description, d);
                         details.addView(text(String.format("%,d downloads", project.downloads), 11, red, true));
+                        LinearLayout actions = new LinearLayout(MainActivity.this);
+                        actions.setOrientation(LinearLayout.HORIZONTAL);
+                        MaterialButton download = new MaterialButton(MainActivity.this);
+                        download.setText("DOWNLOAD");
+                        download.setBackgroundTintList(android.content.res.ColorStateList.valueOf(red));
                         MaterialButton open = new MaterialButton(MainActivity.this);
-                        open.setText("VIEW PROJECT");
-                        open.setBackgroundTintList(android.content.res.ColorStateList.valueOf(red));
-                        details.addView(open);
+                        open.setText("VIEW");
+                        open.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF383842));
+                        actions.addView(download, new LinearLayout.LayoutParams(0, dp(44), 1));
+                        LinearLayout.LayoutParams op = new LinearLayout.LayoutParams(0, dp(44), 1);
+                        op.leftMargin = dp(8);
+                        actions.addView(open, op);
+                        details.addView(actions);
                         open.setOnClickListener(view -> startActivity(new android.content.Intent(
                                 android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://modrinth.com/" + projectType + "/" + project.slug))));
+                                Uri.parse("https://modrinth.com/" + category + "/" + project.slug))));
+                        download.setOnClickListener(view -> {
+                            download.setEnabled(false);
+                            download.setText("FETCHING...");
+                            ModrinthApi.getLatestFile(project.projectId, "1.21.11", new ModrinthApi.FileCallback() {
+                                @Override public void onFile(String fileName, String fileUrl) {
+                                    try {
+                                        DownloadManager.Request request = new DownloadManager.Request(Uri.parse(fileUrl));
+                                        request.setTitle("UCHIHA • " + fileName);
+                                        request.setDescription("Downloading from Modrinth");
+                                        request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                                        request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
+                                                "UCHIHA/" + fileName);
+                                        DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+                                        manager.enqueue(request);
+                                        Toast.makeText(MainActivity.this, "Download started. Check Downloads/UCHIHA.", Toast.LENGTH_LONG).show();
+                                        download.setText("QUEUED");
+                                    } catch (Exception e) {
+                                        download.setEnabled(true);
+                                        download.setText("RETRY");
+                                        Toast.makeText(MainActivity.this, "Could not start download.", Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                                @Override public void onError(String message) {
+                                    download.setEnabled(true);
+                                    download.setText("RETRY");
+                                    Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                                }
+                            });
+                        });
                         resultCard.addView(details);
                         results.addView(resultCard);
                     }
                 }
-
-                @Override
-                public void onError(String message) {
+                @Override public void onError(String message) {
                     searchButton.setEnabled(true);
                     searchButton.setText("SEARCH MODRINTH");
                     results.removeAllViews();
@@ -225,16 +281,15 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         });
-
-        addCard("Supported categories", "Mods and modpacks are searchable now. Resource packs and shaders will be added as dedicated categories.", null, () -> {});
+        addCard("Download location", "Files are downloaded to the public Downloads/UCHIHA folder. They are not automatically installed into Minecraft yet.", null, () -> {});
     }
 
     private void showSettings() {
         activeTab = "SETTINGS";
         setScreen("Settings", "Launcher preferences.");
         addCard("Appearance", "UCHIHA dark theme with red accents.", null, () -> {});
-        addCard("Memory", "RAM allocation controls will be added with runtime integration.", null, () -> {});
-        addCard("Accounts", "Microsoft sign-in is planned. No credentials are collected in this prototype.", null, () -> {});
-        addCard("About", "UCHIHA Launcher • Android • Version 0.1.0", null, () -> {});
+        addCard("Game version", "Marketplace currently targets Minecraft Java 1.21.11.", null, () -> {});
+        addCard("Accounts", "Microsoft sign-in is planned. This prototype does not collect credentials.", null, () -> {});
+        addCard("About", "UCHIHA Launcher • Android • Version 0.2.0", null, () -> {});
     }
 }
